@@ -32,7 +32,9 @@ main{width:100%;max-width:520px;padding:0 14px 28px;flex:1}
 .tile.g{background:var(--green);border-color:var(--green);color:#fff}
 .tile.y{background:var(--gold);border-color:var(--gold);color:#fff}
 .tile.x{background:var(--gray);border-color:var(--gray);color:#fff}
-.tile.flip{animation:flip .5s ease both}
+.tile.flip{animation:flip .38s ease both}
+.row.pending .tile.filled{animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:1}to{opacity:.45}}
 @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 .row.shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
@@ -153,7 +155,7 @@ function paintRow(i, word, marks, animate) {
     (function (c) {
       var t = tiles[c]; t.textContent = word[c]; t.classList.remove("filled");
       var apply = function () { t.classList.remove("g", "y", "x"); t.classList.add(marks[c]); };
-      if (animate) { t.style.animationDelay = (c * 0.18) + "s"; t.classList.add("flip"); setTimeout(apply, c * 180 + 250); }
+      if (animate) { t.style.animationDelay = (c * 0.09) + "s"; t.classList.add("flip"); setTimeout(apply, c * 90 + 180); }
       else apply();
     })(c);
   }
@@ -188,19 +190,19 @@ function submit() {
   var i = state.guesses.length;
   if (current.length < LEN) { shake(i); return toast("Not enough letters"); }
   if (!VALID.has(current)) { shake(i); return toast("Not in the word list"); }
-  busy = true;
+  busy = true; rowEl(i).classList.add("pending");
   var guess = current;
   api({ action: "guess", name: name, code: code, guess: guess, n: i + 1 }).then(function (s) {
-    busy = false;
+    busy = false; rowEl(i).classList.remove("pending");
     if (!s.ok) { return fail(s); }
     var newCount = s.guesses.length;
     if (newCount > i) {
       var g = s.guesses[i];
       state = s; current = "";
       paintRow(i, g.w, g.m, true);
-      setTimeout(function () { paintKeys(); afterGuess(); }, LEN * 180 + 450);
+      setTimeout(function () { paintKeys(); afterGuess(); }, LEN * 90 + 300);
     } else { state = s; current = ""; renderAll(false); toast("That guess didn't go through. Try again."); }
-  }).catch(function () { busy = false; toast("Couldn't reach the server. Try again."); });
+  }).catch(function () { busy = false; rowEl(i).classList.remove("pending"); toast("Couldn't reach the server. Try again."); });
 }
 function fail(s) {
   if (s.error === "badcode") { localStorage.removeItem("ww-code"); show("gate"); $("gateErr").textContent = "That passcode didn't match."; return; }
